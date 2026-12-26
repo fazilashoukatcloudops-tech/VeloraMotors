@@ -1,5 +1,6 @@
 import Link from "next/link";
 import CarViewer from "@/components/CarViewer";
+import CarActions from "@/components/CarActions";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export default async function CarDetailPage({ params }: { params: { slug: string
             <div><dt className="text-neutral-500">Status</dt><dd className="capitalize">{car.status}</dd></div>
             <div><dt className="text-neutral-500">Slug</dt><dd className="font-mono text-xs">{car.slug}</dd></div>
           </dl>
+          <CarActions slug={car.slug} />
           <div className="mt-8 flex gap-4">
             <Link href="/test-drive" className="bg-gold text-black font-medium px-6 py-3 rounded-lg hover:opacity-90 transition">Book Test Drive</Link>
             <Link href={`/reserve/${car.slug}`} className="border border-neutral-700 px-6 py-3 rounded-lg hover:border-gold transition">Reserve</Link>
