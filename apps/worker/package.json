@@ -1,0 +1,12 @@
+{
+  "name": "worker",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": { "start": "node index.js" },
+  "dependencies": {
+    "@aws-sdk/client-sqs": "^3.700.0",
+    "@aws-sdk/client-sesv2": "^3.700.0",
+    "dotenv": "^16.4.5"
+  }
+}
