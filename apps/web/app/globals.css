@@ -2,5 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: dark; }
-html, body { background: #0B0B0D; color: #F5F5F5; }
+:root { color-scheme: light; }
+html, body { background: #F4F4F2; color: #0A0A0A; }
+::selection { background: #0A0A0A; color: #fff; }

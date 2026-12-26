@@ -8,14 +8,14 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-body" });
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-heading" });
 
 export const metadata: Metadata = {
-  title: "VeloraMotors ? Luxury Car Store",
-  description: "Browse, compare, and reserve luxury cars in 3D.",
+  title: "Velora ? Luxury car store",
+  description: "Explore, compare, and reserve luxury cars in 3D.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${outfit.variable}`}>
-      <body className="font-body min-h-screen flex flex-col">
+      <body className="font-body bg-bg text-ink min-h-screen flex flex-col antialiased">
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />

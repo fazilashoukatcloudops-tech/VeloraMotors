@@ -7,25 +7,38 @@ export default function LoginPage() {
   const router = useRouter();
   const [userId, setUserId] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
+
   return (
-    <section className="max-w-md mx-auto px-6 py-24">
-      <h1 className="font-heading text-3xl font-semibold mb-6">Login</h1>
-      <p className="text-sm text-neutral-400 mb-6">Demo login ? Cognito baad mein. Abhi koi bhi user ID daalo.</p>
-      <form onSubmit={(e) => {
-        e.preventDefault();
-        if (!userId) return;
-        localStorage.setItem("velora_user", userId);
-        localStorage.setItem("velora_role", isAdmin ? "admin" : "customer");
-        router.push(isAdmin ? "/admin" : "/account");
-      }} className="space-y-4">
-        <input value={userId} onChange={(e) => setUserId(e.target.value)} placeholder="user-123" className="w-full bg-card border border-neutral-800 rounded-lg px-4 py-3" />
-        <label className="flex items-center gap-2 text-sm text-neutral-400">
-          <input type="checkbox" checked={isAdmin} onChange={(e) => setIsAdmin(e.target.checked)} />
-          Login as admin
-        </label>
-        <button className="w-full bg-gold text-black font-medium px-6 py-3 rounded-lg">Continue</button>
-      </form>
-      <p className="text-sm text-neutral-500 mt-6">New here? <Link href="/signup" className="text-gold">Sign up</Link></p>
+    <section className="max-w-md mx-auto px-6 py-20">
+      <div className="bg-surface border border-line/70 rounded-3xl p-8 shadow-card">
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">Welcome back</h1>
+        <p className="text-sm text-muted mt-1 mb-6">Demo login ? pick any user ID. Real auth uses Amazon Cognito.</p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!userId.trim()) return;
+            localStorage.setItem("velora_user", userId.trim());
+            localStorage.setItem("velora_role", isAdmin ? "admin" : "customer");
+            router.push(isAdmin ? "/admin" : "/account");
+          }}
+          className="space-y-4"
+        >
+          <input
+            value={userId}
+            onChange={(e) => setUserId(e.target.value)}
+            placeholder="user-123"
+            className="w-full bg-bg border border-line rounded-2xl px-5 py-3 outline-none focus:border-ink/40"
+          />
+          <label className="flex items-center gap-2 text-sm text-muted">
+            <input type="checkbox" checked={isAdmin} onChange={(e) => setIsAdmin(e.target.checked)} />
+            Sign in as admin
+          </label>
+          <button className="w-full bg-ink text-white rounded-full py-3 font-medium hover:bg-ink/85 transition">Continue</button>
+        </form>
+        <p className="text-sm text-muted mt-6 text-center">
+          New here? <Link href="/signup" className="text-ink underline underline-offset-4">Create an account</Link>
+        </p>
+      </div>
     </section>
   );
 }

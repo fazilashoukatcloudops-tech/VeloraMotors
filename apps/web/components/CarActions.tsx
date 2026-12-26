@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 export default function CarActions({ slug }: { slug: string }) {
   const [inWishlist, setInWishlist] = useState(false);
@@ -26,25 +27,30 @@ export default function CarActions({ slug }: { slug: string }) {
     if (c.includes(slug)) {
       const next = c.filter((s) => s !== slug);
       localStorage.setItem("velora_compare", JSON.stringify(next));
-      setInCompare(false); setCompareCount(next.length);
+      setInCompare(false);
+      setCompareCount(next.length);
       return;
     }
-    if (c.length >= 3) { alert("Max 3 cars for compare."); return; }
+    if (c.length >= 3) {
+      alert("You can compare up to 3 cars.");
+      return;
+    }
     const next = [...c, slug];
     localStorage.setItem("velora_compare", JSON.stringify(next));
-    setInCompare(true); setCompareCount(next.length);
+    setInCompare(true);
+    setCompareCount(next.length);
   }
 
   return (
-    <div className="mt-6 flex flex-wrap items-center gap-3">
-      <button onClick={toggleWishlist} className={`px-4 py-2 rounded-lg border text-sm transition ${inWishlist ? "border-gold text-gold" : "border-neutral-700 hover:border-gold"}`}>
-        {inWishlist ? "? Saved" : "? Save to wishlist"}
+    <div className="mt-5 flex flex-wrap items-center gap-3">
+      <button onClick={toggleWishlist} className={`px-5 py-2.5 rounded-full border text-sm transition ${inWishlist ? "bg-ink text-white border-ink" : "bg-surface border-line hover:border-ink/40"}`}>
+        {inWishlist ? "? Saved" : "? Save"}
       </button>
-      <button onClick={toggleCompare} className={`px-4 py-2 rounded-lg border text-sm transition ${inCompare ? "border-gold text-gold" : "border-neutral-700 hover:border-gold"}`}>
-        {inCompare ? "? In compare" : "? Add to compare"}
+      <button onClick={toggleCompare} className={`px-5 py-2.5 rounded-full border text-sm transition ${inCompare ? "bg-ink text-white border-ink" : "bg-surface border-line hover:border-ink/40"}`}>
+        {inCompare ? "? In compare" : "+ Compare"}
       </button>
       {compareCount > 0 && (
-        <span className="text-xs text-neutral-500">({compareCount}/3 selected)</span>
+        <Link href="/compare" className="text-sm text-muted underline underline-offset-4 hover:text-ink">View compare ({compareCount}/3)</Link>
       )}
     </div>
   );
