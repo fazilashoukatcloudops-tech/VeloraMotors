@@ -71,18 +71,11 @@ jobs:
         service: [catalog-api, booking-api, web]
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+
       - name: Build image
-        uses: docker/build-push-action@v6
-        with:
-          context: apps/${{ matrix.service }}
-          push: false
-          load: true
-          tags: velora-${{ matrix.service }}:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Scan with Trivy (fail on CRITICAL)
+        run: docker build -t velora-${{ matrix.service }}:ci apps/${{ matrix.service }}
+
+      - name: Scan with Trivy
         uses: aquasecurity/trivy-action@0.28.0
         with:
           image-ref: velora-${{ matrix.service }}:ci
