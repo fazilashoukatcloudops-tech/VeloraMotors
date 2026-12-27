@@ -1,0 +1,26 @@
+FROM node:24-alpine AS deps
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+
+FROM node:24-alpine AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+ARG CATALOG_API_INTERNAL_URL=http://catalog-api:3001
+ARG BOOKING_API_INTERNAL_URL=http://booking-api:3002
+ENV CATALOG_API_INTERNAL_URL=$CATALOG_API_INTERNAL_URL
+ENV BOOKING_API_INTERNAL_URL=$BOOKING_API_INTERNAL_URL
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN npm run build
+
+FROM node:24-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=3000
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+USER node
+EXPOSE 3000
+CMD ["node", "server.js"]

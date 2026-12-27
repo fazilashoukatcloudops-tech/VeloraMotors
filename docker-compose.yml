@@ -1,0 +1,70 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: velora-postgres
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: velora
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    networks:
+      - velora
+
+  catalog-api:
+    build: ./apps/catalog-api
+    container_name: velora-catalog
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/velora
+      PORT: 3001
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - velora
+
+  booking-api:
+    build: ./apps/booking-api
+    container_name: velora-booking
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/velora
+      PORT: 3002
+    ports:
+      - "3002:3002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - velora
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        CATALOG_API_INTERNAL_URL: http://catalog-api:3001
+        BOOKING_API_INTERNAL_URL: http://booking-api:3002
+    container_name: velora-web
+    environment:
+      CATALOG_API_INTERNAL_URL: http://catalog-api:3001
+      BOOKING_API_INTERNAL_URL: http://booking-api:3002
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - catalog-api
+      - booking-api
+    networks:
+      - velora
+
+volumes:
+  pgdata:
+
+networks:
+  velora:
+    driver: bridge

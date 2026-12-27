@@ -2,6 +2,7 @@
 const CAT = process.env.CATALOG_API_INTERNAL_URL || "http://localhost:3001";
 const BKG = process.env.BOOKING_API_INTERNAL_URL || "http://localhost:3002";
 const cfg = {
+  output: "standalone",
   images: { remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }] },
   async rewrites() {
     return [
