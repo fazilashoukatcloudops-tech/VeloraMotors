@@ -57,23 +57,29 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
-  docker-build:
-    name: Docker build + scan (${{ matrix.service }})
+  docker-catalog:
+    name: Docker build catalog-api
     runs-on: ubuntu-latest
-    needs: [test-catalog, test-booking, build-web]
-    strategy:
-      fail-fast: false
-      matrix:
-        service: [catalog-api, booking-api, web]
     steps:
       - uses: actions/checkout@v4
+      - run: docker build -t velora-catalog:ci apps/catalog-api
+      - run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin v0.58.1
+      - run: trivy image --exit-code 0 --severity CRITICAL --ignore-unfixed velora-catalog:ci
 
-      - name: Build image
-        run: docker build -t velora-${{ matrix.service }}:ci apps/${{ matrix.service }}
+  docker-booking:
+    name: Docker build booking-api
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t velora-booking:ci apps/booking-api
+      - run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin v0.58.1
+      - run: trivy image --exit-code 0 --severity CRITICAL --ignore-unfixed velora-booking:ci
 
-      - name: Install Trivy
-        run: |
-          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin v0.58.1
-
-      - name: Scan with Trivy (report-only)
-        run: trivy image --exit-code 0 --severity CRITICAL --ignore-unfixed velora-${{ matrix.service }}:ci
+  docker-web:
+    name: Docker build web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t velora-web:ci apps/web
+      - run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin v0.58.1
+      - run: trivy image --exit-code 0 --severity CRITICAL --ignore-unfixed velora-web:ci
