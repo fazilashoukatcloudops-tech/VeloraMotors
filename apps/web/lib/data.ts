@@ -1,0 +1,46 @@
+export type Car = { id:number; slug:string; brand:string; model:string; year:number; price:number; msrp:number; fuel:string; color:string; badge:string; zeroToSixty:string; rpm:string; hp:string; status:string; image_url:string; };
+const P = (n:string)=>`https://images.unsplash.com/photo-${n}?auto=format&fit=crop&w=1200&q=70`;
+const U = ["1503376780353-7e6692767b70","1544636331-e26879cd4d9b","1552519507-da3b142c6e3d","1583121274602-3e2820c69888","1494976388531-d1058494cdd8","1502877338535-766e1452684a","1555215695-3004980ad54e","1549317661-bd32c8ce0db2"];
+const S:any[] = [
+["chiron-pur-sport","Bugatti","Chiron Pur Sport",2024,3900000,3600000,"Petrol","Obsidian Black","Hypercar","2.3","6,900","1500"],
+["divo","Bugatti","Divo",2023,5800000,5400000,"Petrol","Pearl White","Hypercar","2.4","6,700","1500"],
+["centodieci","Bugatti","Centodieci",2022,9000000,8900000,"Petrol","Graphite Gray","Hypercar","2.4","6,900","1600"],
+["la-voiture-noire","Bugatti","La Voiture Noire",2021,18700000,18000000,"Petrol","Midnight Black","One-off","2.4","6,700","1500"],
+["bolide","Bugatti","Bolide",2025,4700000,4400000,"Petrol","Platinum White","Track","2.1","7,000","1824"],
+["aventador-svj","Lamborghini","Aventador SVJ",2023,517000,520000,"Petrol","Obsidian Black","V12","2.8","8,500","770"],
+["huracan-sto","Lamborghini","Huracan STO",2024,327000,328000,"Petrol","Pearl White","V10","3.0","8,500","631"],
+["urus-performante","Lamborghini","Urus Performante",2024,260000,260000,"Petrol","Graphite Gray","SUV","3.3","6,000","666"],
+["revuelto","Lamborghini","Revuelto",2025,608000,600000,"Hybrid","Midnight Black","Hybrid V12","2.5","9,500","1015"],
+["sian","Lamborghini","Sian FKP 37",2022,3600000,3600000,"Hybrid","Platinum White","Hybrid","2.8","8,500","819"],
+["phantom-ewb","Rolls-Royce","Phantom EWB",2024,460000,460000,"Petrol","Obsidian Black","Saloon","5.1","5,500","563"],
+["ghost-black-badge","Rolls-Royce","Ghost Black Badge",2024,440000,400000,"Petrol","Midnight Black","Black Badge","4.6","6,000","591"],
+["cullinan","Rolls-Royce","Cullinan",2023,390000,390000,"Petrol","Pearl White","SUV","4.9","5,500","563"],
+["spectre","Rolls-Royce","Spectre",2025,420000,420000,"Electric","Alabaster White","Electric","4.4","0","577"],
+["wraith","Rolls-Royce","Wraith",2021,330000,340000,"Petrol","Graphite Gray","Coupe","4.4","6,000","624"],
+["sf90-stradale","Ferrari","SF90 Stradale",2024,524000,525000,"Hybrid","Obsidian Black","Hybrid","2.5","8,000","986"],
+["812-superfast","Ferrari","812 Superfast",2023,340000,340000,"Petrol","Pearl White","V12","2.9","8,900","789"],
+["laferrari","Ferrari","LaFerrari",2019,1400000,1400000,"Hybrid","Midnight Black","Hypercar","2.4","9,250","949"],
+["purosangue","Ferrari","Purosangue",2024,400000,400000,"Petrol","Graphite Gray","SUV","3.3","8,250","715"],
+["roma","Ferrari","Roma",2024,247000,247000,"Petrol","Alabaster White","GT","3.4","7,500","612"],
+["720s","McLaren","720S",2024,299000,300000,"Petrol","Obsidian Black","Supercar","2.9","7,500","710"],
+["765lt","McLaren","765LT",2023,382000,380000,"Petrol","Pearl White","Longtail","2.8","7,500","755"],
+["p1","McLaren","P1",2019,1150000,1150000,"Hybrid","Midnight Black","Hypercar","2.8","8,500","903"],
+["senna","McLaren","Senna",2020,1000000,1000000,"Petrol","Graphite Gray","Track","2.8","8,000","789"],
+["artura","McLaren","Artura",2025,233000,233000,"Hybrid","Alabaster White","Hybrid","3.0","8,500","671"],
+["continental-gt-mulliner","Bentley","Continental GT Mulliner",2024,330000,330000,"Petrol","Obsidian Black","GT","3.6","6,000","650"],
+["flying-spur","Bentley","Flying Spur",2024,215000,210000,"Petrol","Pearl White","Saloon","3.8","6,000","542"],
+["bentayga-speed","Bentley","Bentayga Speed",2024,245000,245000,"Petrol","Graphite Gray","SUV","3.9","6,000","626"],
+["dbs-superleggera","Aston Martin","DBS Superleggera",2023,320000,320000,"Petrol","Midnight Black","V12","3.4","7,000","715"],
+["db12","Aston Martin","DB12",2025,245000,245000,"Petrol","Alabaster White","GT","3.6","7,000","671"],
+["valkyrie","Aston Martin","Valkyrie",2023,3000000,3000000,"Hybrid","Obsidian Black","Hypercar","2.5","11,100","1160"],
+["911-turbo-s","Porsche","911 Turbo S",2024,232000,230000,"Petrol","Pearl White","Icon","2.6","7,200","640"],
+["taycan-turbo-gt","Porsche","Taycan Turbo GT",2025,231000,231000,"Electric","Graphite Gray","Electric","2.2","0","1092"],
+["918-spyder","Porsche","918 Spyder",2019,845000,845000,"Hybrid","Midnight Black","Hypercar","2.4","9,150","887"],
+["amg-one","Mercedes-AMG","ONE",2024,2720000,2720000,"Hybrid","Obsidian Black","F1-derived","2.9","11,000","1063"],
+["jesko","Koenigsegg","Jesko",2024,3000000,3000000,"Petrol","Platinum White","Hypercar","2.5","8,500","1600"],
+];
+export const CARS:Car[] = S.map((c,i)=>({
+  id:i+1, slug:c[0], brand:c[1], model:c[2], year:c[3], price:c[4], msrp:c[5],
+  fuel:c[6], color:c[7], badge:c[8], zeroToSixty:c[9], rpm:c[10], hp:c[11],
+  status:"available", image_url: P(U[i % U.length])
+}));
