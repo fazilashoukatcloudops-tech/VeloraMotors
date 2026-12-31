@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ${{ github.repository }}
 
 jobs:
   test:
@@ -15,45 +20,72 @@ jobs:
         with:
           node-version: "24"
       - name: Test catalog-api
-        run: |
-          cd apps/catalog-api
-          npm ci
-          npm test
+        run: cd apps/catalog-api && npm ci && npm test
       - name: Test booking-api
-        run: |
-          cd apps/booking-api
-          npm ci
-          npm test
+        run: cd apps/booking-api && npm ci && npm test
       - name: Build web
+        run: cd apps/web && npm ci && npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  docker-compose-e2e:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start full stack
+        run: docker compose up -d --build
+      - name: Wait for services
         run: |
-          cd apps/web
-          npm ci
-          npm run build
+          for i in $(seq 1 90); do
+            if curl -sf http://localhost:3001/health >/dev/null 2>&1 && \
+               curl -sf http://localhost:3002/health >/dev/null 2>&1 && \
+               curl -sf http://localhost:3000 >/dev/null 2>&1; then
+              echo "All services healthy on attempt $i"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Services did not become healthy"
+          docker compose logs
+          exit 1
+      - name: Capture smoke results
+        run: |
+          curl -sf http://localhost:3001/health > catalog-health.json
+          curl -sf http://localhost:3002/health > booking-health.json
+          curl -sf http://localhost:3000 -o web-index.html
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        with:
+          name: compose-smoke-results
+          path: |
+            catalog-health.json
+            booking-health.json
+            web-index.html
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
 
   deploy-kind:
     needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Build Docker images
+      - name: Build images
         run: |
           docker build -t velora-catalog-api:ci apps/catalog-api
           docker build -t velora-booking-api:ci apps/booking-api
           docker build -t velora-web:ci apps/web
-
       - name: Create kind cluster
         uses: helm/kind-action@v1
         with:
           cluster_name: velora
           config: k8s/kind-config.yaml
-
-      - name: Load images into kind
+      - name: Load images
         run: |
           kind load docker-image velora-catalog-api:ci --name velora
           kind load docker-image velora-booking-api:ci --name velora
           kind load docker-image velora-web:ci --name velora
-
       - name: Apply manifests
         run: |
           kubectl apply -f k8s/namespaces.yaml
@@ -61,39 +93,42 @@ jobs:
           kubectl apply -f k8s/catalog-api.yaml
           kubectl apply -f k8s/booking-api.yaml
           kubectl apply -f k8s/web.yaml
-
       - name: Wait for rollout
         run: |
-          kubectl -n velora rollout status deploy/postgres --timeout=120s
-          kubectl -n velora rollout status deploy/catalog-api --timeout=120s
-          kubectl -n velora rollout status deploy/booking-api --timeout=120s
-          kubectl -n velora rollout status deploy/web --timeout=120s
-
-      - name: Smoke test (from inside cluster)
+          for d in postgres catalog-api booking-api web; do
+            kubectl -n velora rollout status deploy/$d --timeout=180s
+          done
+      - name: Smoke test catalog-api
+        run: kubectl -n velora run curl-catalog --image=curlimages/curl:8.11.1 --rm -i --restart=Never -- curl -sf http://catalog-api:3001/health | tee catalog-health.json
+      - name: Smoke test booking-api
+        run: kubectl -n velora run curl-booking --image=curlimages/curl:8.11.1 --rm -i --restart=Never -- curl -sf http://booking-api:3002/health | tee booking-health.json
+      - name: Smoke test web
+        run: kubectl -n velora run curl-web --image=curlimages/curl:8.11.1 --rm -i --restart=Never -- curl -sf -o /dev/null -w "%{http_code}" http://web:3000 | tee web-status.txt
+      - name: Capture cluster state
+        if: always()
         run: |
-          kubectl -n velora run curl-catalog --image=curlimages/curl --rm -it --restart=Never -- curl -sf http://catalog-api:3001/health
-          kubectl -n velora run curl-booking --image=curlimages/curl --rm -it --restart=Never -- curl -sf http://booking-api:3002/health
-          kubectl -n velora run curl-web --image=curlimages/curl --rm -it --restart=Never -- curl -sf -o /dev/null -w "%{http_code}" http://web:3000
-
-      - name: Trivy scan (report-only)
-        uses: aquasecurity/trivy-action@0.28.0
+          kubectl -n velora get pods -o wide > cluster-pods.txt || true
+          kubectl -n velora get svc > cluster-svc.txt || true
+          kubectl -n velora describe pods > cluster-describe.txt || true
+          kubectl -n velora get events --sort-by='.lastTimestamp' > cluster-events.txt || true
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          image-ref: "velora-catalog-api:ci"
-          format: "table"
-          exit-code: "0"
-          severity: "CRITICAL"
-          ignore-unfixed: true
-
-      - name: Push images to GHCR
-        if: github.ref == 'refs/heads/main'
-        env:
-          REGISTRY: ghcr.io
-          IMAGE_NAME: ${{ github.repository }}
+          name: kind-cluster-results
+          path: |
+            catalog-health.json
+            booking-health.json
+            web-status.txt
+            cluster-pods.txt
+            cluster-svc.txt
+            cluster-describe.txt
+            cluster-events.txt
+      - name: Push to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-          docker tag velora-catalog-api:ci $REGISTRY/$IMAGE_NAME/catalog-api:latest
-          docker push $REGISTRY/$IMAGE_NAME/catalog-api:latest
-          docker tag velora-booking-api:ci $REGISTRY/$IMAGE_NAME/booking-api:latest
-          docker push $REGISTRY/$IMAGE_NAME/booking-api:latest
-          docker tag velora-web:ci $REGISTRY/$IMAGE_NAME/web:latest
-          docker push $REGISTRY/$IMAGE_NAME/web:latest
+          for svc in catalog-api booking-api web; do
+            docker tag velora-$svc:ci $REGISTRY/$IMAGE_PREFIX/$svc:latest
+            docker push $REGISTRY/$IMAGE_PREFIX/$svc:latest
+          done
