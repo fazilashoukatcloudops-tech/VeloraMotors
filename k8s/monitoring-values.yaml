@@ -1,0 +1,21 @@
+prometheus:
+  service:
+    type: NodePort
+    nodePort: 30090
+grafana:
+  service:
+    type: NodePort
+    port: 80
+    nodePort: 30083
+  adminPassword: admin
+alertmanager:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+prometheus-node-exporter:
+  hostRootFsMount:
+    enabled: false

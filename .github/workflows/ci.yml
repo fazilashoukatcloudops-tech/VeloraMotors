@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD (Kubernetes on kind)
 
 on:
   push:
@@ -7,52 +7,93 @@ on:
     branches: [main]
 
 jobs:
-  test-catalog:
-    name: Test catalog-api
+  test:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/catalog-api
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-          cache: npm
-          cache-dependency-path: apps/catalog-api/package-lock.json
-      - run: npm ci
-      - run: npm test
+      - name: Test catalog-api
+        run: |
+          cd apps/catalog-api
+          npm ci
+          npm test
+      - name: Test booking-api
+        run: |
+          cd apps/booking-api
+          npm ci
+          npm test
+      - name: Build web
+        run: |
+          cd apps/web
+          npm ci
+          npm run build
 
-  test-booking:
-    name: Test booking-api
+  deploy-kind:
+    needs: test
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/booking-api
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: apps/booking-api/package-lock.json
-      - run: npm ci
-      - run: npm test
 
-  build-web:
-    name: Build web
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/web
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Build Docker images
+        run: |
+          docker build -t velora-catalog-api:ci apps/catalog-api
+          docker build -t velora-booking-api:ci apps/booking-api
+          docker build -t velora-web:ci apps/web
+
+      - name: Create kind cluster
+        uses: helm/kind-action@v1
         with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
-      - run: npm ci
-      - run: npm run build
+          cluster_name: velora
+          config: k8s/kind-config.yaml
+
+      - name: Load images into kind
+        run: |
+          kind load docker-image velora-catalog-api:ci --name velora
+          kind load docker-image velora-booking-api:ci --name velora
+          kind load docker-image velora-web:ci --name velora
+
+      - name: Apply manifests
+        run: |
+          kubectl apply -f k8s/namespaces.yaml
+          kubectl apply -f k8s/postgres.yaml
+          kubectl apply -f k8s/catalog-api.yaml
+          kubectl apply -f k8s/booking-api.yaml
+          kubectl apply -f k8s/web.yaml
+
+      - name: Wait for rollout
+        run: |
+          kubectl -n velora rollout status deploy/postgres --timeout=120s
+          kubectl -n velora rollout status deploy/catalog-api --timeout=120s
+          kubectl -n velora rollout status deploy/booking-api --timeout=120s
+          kubectl -n velora rollout status deploy/web --timeout=120s
+
+      - name: Smoke test (from inside cluster)
+        run: |
+          kubectl -n velora run curl-catalog --image=curlimages/curl --rm -it --restart=Never -- curl -sf http://catalog-api:3001/health
+          kubectl -n velora run curl-booking --image=curlimages/curl --rm -it --restart=Never -- curl -sf http://booking-api:3002/health
+          kubectl -n velora run curl-web --image=curlimages/curl --rm -it --restart=Never -- curl -sf -o /dev/null -w "%{http_code}" http://web:3000
+
+      - name: Trivy scan (report-only)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: "velora-catalog-api:ci"
+          format: "table"
+          exit-code: "0"
+          severity: "CRITICAL"
+          ignore-unfixed: true
+
+      - name: Push images to GHCR
+        if: github.ref == 'refs/heads/main'
         env:
-          NEXT_TELEMETRY_DISABLED: "1"
+          REGISTRY: ghcr.io
+          IMAGE_NAME: ${{ github.repository }}
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker tag velora-catalog-api:ci $REGISTRY/$IMAGE_NAME/catalog-api:latest
+          docker push $REGISTRY/$IMAGE_NAME/catalog-api:latest
+          docker tag velora-booking-api:ci $REGISTRY/$IMAGE_NAME/booking-api:latest
+          docker push $REGISTRY/$IMAGE_NAME/booking-api:latest
+          docker tag velora-web:ci $REGISTRY/$IMAGE_NAME/web:latest
+          docker push $REGISTRY/$IMAGE_NAME/web:latest
